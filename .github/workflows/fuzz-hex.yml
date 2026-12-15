@@ -14,7 +14,7 @@ jobs:
     - name: Configure ASAN
       run: |
         ./autogen.sh
-        CC=clang CFLAGS="-g -O1 -fsanitize=address -fno-omit-frame-pointer" LDFLAGS="-fsanitize=address" ./configure --disable-lvs --disable-routes --disable-iptables --disable-linkbeat --disable-libipset --disable-hardening
+        CC=clang CFLAGS="-g -O1 -fsanitize=address -fno-omit-frame-pointer" LDFLAGS="-fsanitize=address" ./configure --disable-lvs --disable-routes --disable-linkbeat --disable-hardening
     - name: Build library objects
       run: make -C lib -j4 || make -j4 -k || true
     - name: Build harness
