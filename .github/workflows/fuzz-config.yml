@@ -1,0 +1,40 @@
+name: fuzz-config
+on:
+  workflow_dispatch:
+  push:
+    branches: [fuzz-config]
+jobs:
+  fuzz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+    - uses: actions/checkout@v4
+    - name: Install Dependencies
+      run: sudo apt update && sudo apt install -y libsnmp-dev libxtables-dev libip4tc-dev libip6tc-dev libipset-dev libnfnetlink-dev libnl-3-dev libnl-genl-3-dev libnl-route-3-dev libssl-dev libmagic-dev libglib2.0-dev libpcre2-dev libmnl-dev libnftnl-dev libsystemd-dev
+    - name: Configure ASAN
+      run: |
+        ./autogen.sh
+        CC=clang CFLAGS="-g -O1 -fsanitize=address,fuzzer-no-link -fno-omit-frame-pointer" LDFLAGS="-fsanitize=address" ./configure --disable-lvs --disable-routes --disable-linkbeat --disable-hardening
+    - name: Build library objects
+      run: |
+        set -o pipefail
+        make -C lib -j4 2>&1 | tail -60
+        ls lib/*.o | wc -l
+    - name: Build harness
+      run: |
+        set -o pipefail
+        clang -fsanitize=fuzzer,address -g -O1 -I. -Ilib -Ikeepalived/include fuzz_config.c $(ls lib/*.o) -lssl -lcrypto -lmagic -lpcre2-8 -lglib-2.0 -lsystemd -lnl-3 -lnl-route-3 -lnl-genl-3 -lmnl -lnftnl -lmagic -lpcre2-8 -o fuzz_config 2>&1 | tail -60
+        ls -la fuzz_config
+    - name: Fuzz 40 min
+      run: |
+        set -o pipefail
+        mkdir -p corpus artifacts
+        printf "fzblock\n  u 5\n  timer 10s\n  ip 10.0.0.1 eth0\n  str hello\n  hex aabb\nu 1\n" > corpus/seed1.conf
+        ASAN_OPTIONS=detect_leaks=0 ./fuzz_config corpus -max_total_time=2400 -artifact_prefix=artifacts/ -print_final_stats=1 -max_len=4096 2>&1 | tee fuzz.log | tail -80
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: fuzz-out
+        path: |
+          fuzz.log
+          artifacts/
