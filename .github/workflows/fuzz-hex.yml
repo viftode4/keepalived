@@ -23,7 +23,7 @@ jobs:
     - name: Build harness
       run: |
         set -o pipefail
-        clang -fsanitize=fuzzer,address -g -O1 -I. -Ilib -Ikeepalived/include fuzz_parser.c $(ls lib/*.o) -lssl -lcrypto -lmagic -lpcre2-8 -lglib-2.0 -o fuzz_parser 2>&1 | tail -60
+        clang -fsanitize=fuzzer,address -g -O1 -I. -Ilib -Ikeepalived/include fuzz_parser.c $(ls lib/*.o) -lssl -lcrypto -lmagic -lpcre2-8 -lglib-2.0 -lsystemd -lnl-3 -lnl-route-3 -lnl-genl-3 -lmnl -lnftnl -lmagic -lpcre2-8 -o fuzz_parser 2>&1 | tail -60
         ls -la fuzz_parser
     - name: Fuzz 45 min
       run: |
