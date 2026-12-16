@@ -1,8 +1,8 @@
-name: fuzz-config
+name: fuzz-config-leak
 on:
   workflow_dispatch:
   push:
-    branches: [fuzz-config]
+    branches: [fuzz-config-leak]
 jobs:
   fuzz:
     runs-on: ubuntu-24.04
@@ -30,7 +30,7 @@ jobs:
         set -o pipefail
         mkdir -p corpus artifacts
         printf "fzblock\n  u 5\n  timer 10s\n  ip 10.0.0.1 eth0\n  str hello\n  hex aabb\nu 1\n" > corpus/seed1.conf
-        ASAN_OPTIONS=detect_leaks=0 ./fuzz_config corpus -max_total_time=2400 -artifact_prefix=artifacts/ -print_final_stats=1 -max_len=4096 2>&1 | tee fuzz.log | tail -80
+        ASAN_OPTIONS=detect_leaks=1 ./fuzz_config corpus -runs=3000 -artifact_prefix=artifacts/ -print_final_stats=1 -max_len=4096 2>&1 | tee fuzz.log | tail -80
     - uses: actions/upload-artifact@v4
       if: always()
       with:
