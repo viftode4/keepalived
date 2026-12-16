@@ -48,7 +48,7 @@ static void h_vb(const vector_t *sv) {
 	const vector_t *v;
 	if (vector_size(sv) < 2) return;
 	v = read_value_block(sv);
-	(void)v;
+	if (v) free_strvec((vector_t *)v);
 }
 static void h_hex(const vector_t *sv) {
 	uint8_t *d = NULL, *m = NULL;
